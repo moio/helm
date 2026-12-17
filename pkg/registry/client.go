@@ -392,6 +392,29 @@ func ensureTLSConfig(client *auth.Client, setConfig *tls.Config) (*tls.Config, e
 	return transport.TLSClientConfig, nil
 }
 
+// CloseIdleConnections closes any idle connections held by the client's HTTP
+// transport, so a client that is done with its work does not keep pooled
+// connections open against a registry. Connections still in use are not
+// closed.
+func (c *Client) CloseIdleConnections() {
+	if c.httpClient == nil {
+		return
+	}
+	switch t := c.httpClient.Transport.(type) {
+	case *retry.Transport:
+		switch b := t.Base.(type) {
+		case *LoggingTransport:
+			if b, ok := b.RoundTripper.(interface{ CloseIdleConnections() }); ok {
+				b.CloseIdleConnections()
+			}
+		case interface{ CloseIdleConnections() }:
+			b.CloseIdleConnections()
+		}
+	case interface{ CloseIdleConnections() }:
+		t.CloseIdleConnections()
+	}
+}
+
 // LoginOptInsecure returns a function that sets the insecure setting on login
 func LoginOptInsecure(insecure bool) LoginOption {
 	return func(o *loginOperation) {

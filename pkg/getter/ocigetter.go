@@ -56,6 +56,12 @@ func (g *OCIGetter) get(href string) (*bytes.Buffer, error) {
 			return nil, err
 		}
 		client = c
+		// The client was built for this pull only. Close the connections its
+		// transport pooled once the pull is done: net/http can leave a
+		// requestless connection in the idle pool when concurrent blob fetches
+		// race the pool return, and nothing else would close it before the
+		// idle timeout, keeping it open against the registry.
+		defer client.CloseIdleConnections()
 	}
 
 	ref := strings.TrimPrefix(href, registry.OCIScheme+"://")
