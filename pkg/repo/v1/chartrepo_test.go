@@ -110,8 +110,14 @@ func TestConcurrencyDownloadIndex(t *testing.T) {
 	// 1) download index.yaml via DownloadIndexFile (write operation),
 	// 2) read index.yaml via LoadIndexFile (read operation).
 	// This checks for race conditions and ensures correct behavior under concurrent read/write access.
+	// The listen backlog of the test server is kern.ipc.somaxconn (128 on macOS),
+	// so keep simultaneous dials well below it: the test exercises the
+	// read/write race, not the kernel accept queue.
+	sem := make(chan struct{}, 25)
 	for range 150 {
 		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
 			idx, err := repo.DownloadIndexFile()
 			assert.NoErrorf(t, err, "Failed to download index file to %s", idx)
 		})
