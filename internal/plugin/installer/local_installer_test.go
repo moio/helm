@@ -48,6 +48,7 @@ func TestLocalInstaller(t *testing.T) {
 }
 
 func TestLocalInstallerNotAFolder(t *testing.T) {
+	ensure.HelmHome(t)
 	source := "../testdata/plugdir/good/echo-v1/plugin.yaml"
 	i, err := NewForSource(source, "")
 	require.NoError(t, err)
